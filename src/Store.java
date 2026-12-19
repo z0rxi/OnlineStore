@@ -1,24 +1,20 @@
-import java.util.Arrays;
-import java.util.ArrayList;
+import java.util.Arrays;    // Compares password characters.
+import java.util.ArrayList; // Keeps orders in purchase order.
 
-// Keeps the accounts, inventory, and orders in one session shared by both roles.
+// Manages accounts, products, carts, and orders.
 public class Store {
-    // Keep products in a fixed order so cart quantities and buttons match the catalogue.
-    private final Product[] products = {
+    private final Product[] products = {                                         // Catalogue shared by both roles.
         new Product("Headset", 5, 3), new Product("Mouse", 4, 6),
         new Product("Keyboard", 12, 4)
     };
-    private final Customer customer = new Customer("Mohammad", products.length);
-    private final Seller seller = new Seller("Seller");
-    // Receipt numbers start at 1 and follow the order in which purchases were accepted.
-    private final ArrayList<Order> orders = new ArrayList<Order>();
+    private final Customer customer = new Customer("Mohammad", products.length); // Demo account that owns the cart.
+    private final Seller seller = new Seller("Seller");                          // Demo account that manages inventory.
+    private final ArrayList<Order> orders = new ArrayList<Order>();              // Order history indexed by receipt number minus one.
 
-    // Both classroom demo accounts use the same password.
-    private static final char[] DEMO_PASSWORD = {'1', '2', '3', '4'};
-    // A null value means nobody is signed in.
-    private User active;
+    private static final char[] DEMO_PASSWORD = {'1', '2', '3', '4'};            // Password shared by both demo accounts.
+    private User active;                                                         // Signed-in account, or null when signed out.
 
-    // Select the matching demo account. Invalid credentials return null.
+    // Checks credentials and returns the matching account.
     public User signIn(String username, char[] password) {
         if (active != null)
             throw new IllegalArgumentException("Sign out before changing accounts.");
@@ -31,23 +27,24 @@ public class Store {
         return active;
     }
 
-    // End the current login while keeping the same accounts, cart, inventory, and orders in memory.
+    // Ends the session while keeping store data.
     public void signOut() {
         active = null;
     }
 
-    // Only the specified account can perform this action.
+    // Checks that the required account is active.
     private void require(User role) {
         if (active != role)
             throw new IllegalArgumentException("This action requires the correct account.");
     }
 
-    // Either signed-in account can view catalogue details and the latest receipt number.
+    // Checks that someone is signed in.
     private void requireCatalogue() {
         if (active == null)
             throw new IllegalArgumentException("Sign in as customer or seller.");
     }
 
+    // Lists product names for the shop buttons.
     public String[] names() {
         requireCatalogue();
         String[] result = new String[products.length];
@@ -56,19 +53,20 @@ public class Store {
         return result;
     }
 
+    // Formats a product's price and available stock.
     public String details(int index) {
         requireCatalogue();
         Product item = products[index];
         return "KD " + item.getPrice() + "   /   Available " + item.getStock();
     }
 
-    // The latest receipt number equals the count of accepted orders, or zero if there are none.
+    // Returns the newest receipt number or zero.
     public int latestId() {
         requireCatalogue();
         return orders.size();
     }
 
-    // Use current catalogue prices because the cart has yet to be checked out.
+    // Calculates the cart total at current prices.
     public String summary() {
         require(customer);
         int sum = 0;
@@ -77,6 +75,7 @@ public class Store {
         return "Cart total: KD " + sum;
     }
 
+    // Lists the products in the customer's cart.
     public String cartLines() {
         require(customer);
         String text = "";
@@ -85,7 +84,6 @@ public class Store {
             int count = customer.getCart().quantity(i);
             if (count > 0) {
                 hasItems = true;
-                // Reuse the receipt-line format with the product's current price.
                 text += new OrderItem(products[i], count) + "\n";
             }
         }
@@ -94,27 +92,30 @@ public class Store {
         return text;
     }
 
+    // Adds units or sets the cart quantity.
     public String edit(int index, int value, boolean add) {
         require(customer);
         customer.getCart().update(index, products[index], value, add);
         return products[index].getName() + " updated. Quantity in cart: " + customer.getCart().quantity(index);
     }
 
+    // Removes a product from the cart.
     public String remove(int index) {
         require(customer);
         customer.getCart().remove(index);
         return "Removed " + products[index].getName() + ".";
     }
 
+    // Applies a seller's stock or price change.
     public String adjust(int index, int value, boolean stock) {
         require(seller);
         return seller.adjust(products[index], value, stock);
     }
 
+    // Creates the order, reduces stock, and clears the cart.
     public String checkout(int option) {
         require(customer);
         PaymentMethod payment;
-        // These numbers match the positions in the payment menu on ShopPanel.
         switch (option) {
             case 0:
                 payment = new CardPayment();
@@ -124,10 +125,8 @@ public class Store {
                 break;
             default: throw new IllegalArgumentException("Choose a payment method.");
         }
-        // Update stock, history, and the cart only after the order passes validation.
         Order order = new Order(orders.size() + 1, customer, products, payment);
         Cart cart = customer.getCart();
-        // Deduct the purchased quantities before clearing the cart that holds them.
         for (int i = 0; i < products.length; i++)
             products[i].setStock(products[i].getStock() - cart.quantity(i));
         orders.add(order);
@@ -135,14 +134,14 @@ public class Store {
         return order.toString();
     }
 
-    // Check the receipt number before converting it to the list's zero-based index.
+    // Looks up an order by receipt number.
     private Order find(int id) {
         if (id < 1 || id > orders.size())
             throw new IllegalArgumentException("Unknown order ID. Use the number on the receipt.");
         return orders.get(id - 1);
     }
 
-    // Show a saved receipt only to the customer who placed the order.
+    // Shows the customer's saved receipt.
     public String track(int id) {
         require(customer);
         Order order = find(id);
@@ -151,11 +150,13 @@ public class Store {
         return order.toString();
     }
 
+    // Lets the seller update delivery progress.
     public String advance(int id) {
         require(seller);
         return seller.advance(find(id));
     }
 
+    // Returns the seller's sales totals.
     public String report() {
         require(seller);
         return seller.report(orders);

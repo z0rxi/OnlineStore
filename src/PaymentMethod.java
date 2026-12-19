@@ -1,6 +1,6 @@
 
-// Allows checkout to use either card payment or cash on delivery through the same interface.
+// Defines how checkout processes a payment.
 public interface PaymentMethod {
-    // Return the order's initial payment status after checkout validation.
+    // Returns the initial payment status.
     PaymentResult process();
 }

@@ -1,20 +1,22 @@
-// Keeps a product's name, unit price, and quantity for a cart or receipt line.
+// Captures one product line for a cart or receipt.
 public class OrderItem {
-    private final String name;
-    private final int price;
-    private final int quantity;
+    private final String name;  // Product name shown on the line.
+    private final int price;    // Unit price in KD when the line was created.
+    private final int quantity; // Number of units on this line.
 
-    // Copy the product details so a saved receipt keeps the price charged at checkout.
+    // Copies product details to preserve the price.
     public OrderItem(Product product, int quantity) {
         name = product.getName();
         price = product.getPrice();
         this.quantity = quantity;
     }
 
+    // Multiplies the unit price by the quantity.
     public int total() {
         return price * quantity;
     }
 
+    // Formats the line for display.
     @Override
     public String toString() {
         return name + "   " + quantity + " x KD " + price + " = KD " + total();

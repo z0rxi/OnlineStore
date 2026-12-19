@@ -1,54 +1,50 @@
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
+import java.awt.BorderLayout;         // Positions the main page sections.
+import java.awt.Component;            // Lets a row hold different types of controls.
+import java.awt.Font;                 // Styles headings and body text.
+import java.awt.GridLayout;           // Arranges controls in equal cells.
+import java.awt.event.ActionEvent;    // Identifies the clicked button.
+import java.awt.event.ActionListener; // Handles shop button clicks.
+import javax.swing.JButton;           // Creates product and action buttons.
+import javax.swing.JComboBox;         // Lists payment choices.
+import javax.swing.JLabel;            // Displays product details and messages.
+import javax.swing.JPanel;            // Groups related shop controls.
+import javax.swing.JScrollPane;       // Makes long results scrollable.
+import javax.swing.JTextArea;         // Shows multiline results.
+import javax.swing.JTextField;        // Accepts numbers from the user.
 
-// Shows a shared product list with controls for either the customer or the seller.
+// Displays the shop controls for one account role.
 public class ShopPanel extends JPanel implements ActionListener {
-    private final Store store;
-    private final LoginPanel host;
-    private final boolean isCustomer;
-    private final Font body = new Font("SansSerif", Font.PLAIN, 15);
-    private final Font heading = new Font("SansSerif", Font.BOLD, 18);
-    // The same index identifies a product in Store, its button, and its price and stock label.
-    private final String[] names;
-    private final JButton[] products;
-    private final JLabel[] details;
-    // Cart and inventory edits apply to the currently selected product.
-    private int selected;
-    private final JLabel summary = new JLabel();
-    private final JLabel selectedProduct = label("");
-    private final JLabel activity = new JLabel("Ready");
-    // Keep these options in the same order as the payment choices in Store.checkout.
-    private final JComboBox<String> payment = new JComboBox<String>(new String[]{"Card", "Cash on delivery"});
-    private final JTextField quantity = new JTextField("1", 3);
-    private final JTextField value = new JTextField("3", 3);
-    private final JTextField id = new JTextField("1", 3);
-    // Keep cart contents visible while the result area shows receipts or errors.
-    private final JTextArea overview = new JTextArea(10, 15);
-    private final JTextArea result = new JTextArea(10, 15);
-    // The shared action listener compares the clicked button with these saved buttons.
-    private final JButton addItem = control("Add to cart");
-    private final JButton replace = control("Set quantity");
-    private final JButton remove = control("Remove");
-    private final JButton checkout = control("Place order");
-    private final JButton stock = control("Set stock");
-    private final JButton price = control("Set price (KD)");
-    private final JButton track = control("Track order");
-    private final JButton advance = control("Advance status");
-    private final JButton report = control("Sales report");
-    private final JButton logout = control("Sign out");
-    private final JButton exit = control("Exit");
+    private final Store store;                                                                                 // Shared catalogue and order data.
+    private final LoginPanel host;                                                                             // Login screen that manages the session.
+    private final boolean isCustomer;                                                                          // Selects the customer or seller controls.
+    private final Font body = new Font("SansSerif", Font.PLAIN, 15);                                           // Font for regular text.
+    private final Font heading = new Font("SansSerif", Font.BOLD, 18);                                         // Font for section titles.
+    private final String[] names;                                                                              // Product names in catalogue order.
+    private final JButton[] products;                                                                          // Buttons for selecting products.
+    private final JLabel[] details;                                                                            // Price and stock labels for each product.
+    private int selected;                                                                                      // Index of the selected product.
+    private final JLabel summary = new JLabel();                                                               // Current cart total.
+    private final JLabel selectedProduct = label("");                                                          // Name of the product being edited.
+    private final JLabel activity = new JLabel("Ready");                                                       // Status of the last action.
+    private final JComboBox<String> payment = new JComboBox<String>(new String[]{"Card", "Cash on delivery"}); // Payment method selector.
+    private final JTextField quantity = new JTextField("1", 3);                                                // Units to add or set in the cart.
+    private final JTextField value = new JTextField("3", 3);                                                   // New stock count or price.
+    private final JTextField id = new JTextField("1", 3);                                                      // Receipt number for tracking or delivery updates.
+    private final JTextArea overview = new JTextArea(10, 15);                                                  // Cart contents shown to the customer.
+    private final JTextArea result = new JTextArea(10, 15);                                                    // Latest receipt, report, or message.
+    private final JButton addItem = control("Add to cart");                                                    // Button to add more units.
+    private final JButton replace = control("Set quantity");                                                   // Button to replace the cart quantity.
+    private final JButton remove = control("Remove");                                                          // Button to remove the selected product.
+    private final JButton checkout = control("Place order");                                                   // Button to place the order.
+    private final JButton stock = control("Set stock");                                                        // Button to update available units.
+    private final JButton price = control("Set price (KD)");                                                   // Button to change the unit price.
+    private final JButton track = control("Track order");                                                      // Button to look up a receipt.
+    private final JButton advance = control("Advance status");                                                 // Button to advance delivery.
+    private final JButton report = control("Sales report");                                                    // Button to show sales totals.
+    private final JButton logout = control("Sign out");                                                        // Button to return to sign-in.
+    private final JButton exit = control("Exit");                                                              // Button to close the application.
 
+    // Builds the shop for the signed-in role.
     public ShopPanel(LoginPanel host, Store store, User account) {
         this.host = host;
         this.store = store;
@@ -76,7 +72,6 @@ public class ShopPanel extends JPanel implements ActionListener {
         JPanel feedback = output(activity, result);
         top.add(shelf(), BorderLayout.CENTER);
         JPanel columns = grid(1, 2);
-        // Customers see the cart and tracking controls. Sellers see inventory and order controls.
         if (isCustomer) {
             columns.add(customerDesk());
             JPanel orders = stack();
@@ -91,12 +86,11 @@ public class ShopPanel extends JPanel implements ActionListener {
         add(page, BorderLayout.CENTER);
     }
 
-    // Reset the selection and messages, then refresh the panel with the current store data.
+    // Resets inputs and reloads current store data.
     public void startSession() {
         selected = 0;
         quantity.setText("1");
         value.setText("3");
-        // Prefill the latest receipt number, or start at 1 before any order has been placed.
         id.setText(store.latestId() > 0 ? "" + store.latestId() : "1");
         activity.setText("Ready");
         if (isCustomer)
@@ -106,19 +100,21 @@ public class ShopPanel extends JPanel implements ActionListener {
         refresh();
     }
 
-    // Use BorderLayout for sections that place controls above or beside the main content
+    // Creates a panel with space around its center.
     private JPanel stack() {
         JPanel panel = new JPanel();
         panel.setLayout(new BorderLayout(16, 12));
         return panel;
     }
 
+    // Builds a grid of equally sized cells.
     private JPanel grid(int rows, int columns) {
         JPanel panel = new JPanel();
         panel.setLayout(new GridLayout(rows, columns, 10, 7));
         return panel;
     }
 
+    // Places controls side by side.
     private JPanel row(Component... controls) {
         JPanel panel = grid(1, controls.length);
         for (Component control : controls)
@@ -126,6 +122,7 @@ public class ShopPanel extends JPanel implements ActionListener {
         return panel;
     }
 
+    // Creates a button linked to this panel.
     private JButton control(String text) {
         JButton button = new JButton(text);
         button.setFont(body);
@@ -133,12 +130,14 @@ public class ShopPanel extends JPanel implements ActionListener {
         return button;
     }
 
+    // Creates a label with the heading font.
     private JLabel label(String text) {
         JLabel field = new JLabel(text);
         field.setFont(heading);
         return field;
     }
 
+    // Builds a row of product cards.
     private JPanel shelf() {
         JPanel shelf = stack();
         shelf.add(label("Choose a product"), BorderLayout.NORTH);
@@ -157,7 +156,7 @@ public class ShopPanel extends JPanel implements ActionListener {
         return shelf;
     }
 
-    // Give receipts, messages, and cart contents a heading and a read-only area that can scroll
+    // Pairs a heading with a scrollable display.
     private JPanel output(JLabel title, JTextArea text) {
         JPanel group = stack();
         title.setFont(heading);
@@ -168,6 +167,7 @@ public class ShopPanel extends JPanel implements ActionListener {
         return group;
     }
 
+    // Groups cart and checkout controls.
     private JPanel customerDesk() {
         JPanel desk = stack();
         JPanel controls = grid(5, 1);
@@ -183,6 +183,7 @@ public class ShopPanel extends JPanel implements ActionListener {
         return desk;
     }
 
+    // Groups inventory and order controls.
     private JPanel sellerDesk() {
         JPanel desk = stack();
         JPanel controls = grid(5, 1);
@@ -197,7 +198,7 @@ public class ShopPanel extends JPanel implements ActionListener {
         return desk;
     }
 
-    // Refresh prices and stock for both roles. Only the customer sees cart contents and total.
+    // Updates product details and the customer cart.
     private void refresh() {
         for (int i = 0; i < names.length; i++) {
             String status = store.details(i);
@@ -214,7 +215,7 @@ public class ShopPanel extends JPanel implements ActionListener {
         }
     }
 
-    // Name the field in the error so the user knows which value to fix.
+    // Reads a whole number or explains the input error.
     private int number(JTextField field, String name) {
         try {
             return Integer.parseInt(field.getText());
@@ -223,7 +224,7 @@ public class ShopPanel extends JPanel implements ActionListener {
         }
     }
 
-    // Translate the clicked button and its inputs into a store operation.
+    // Runs the store action for the clicked button.
     private String execute(Object source) {
         if (source == addItem || source == replace)
             return store.edit(selected, number(quantity, "quantity"), source == addItem);
@@ -231,7 +232,6 @@ public class ShopPanel extends JPanel implements ActionListener {
             return store.remove(selected);
         if (source == checkout) {
             String receipt = store.checkout(payment.getSelectedIndex());
-            // Fill in the new receipt number so the customer can track the order right away.
             id.setText("" + store.latestId());
             return receipt;
         }
@@ -246,7 +246,7 @@ public class ShopPanel extends JPanel implements ActionListener {
         throw new IllegalArgumentException("Unknown action.");
     }
 
-    // Handle navigation and product selection before running an action that shows a result.
+    // Handles navigation, selection, and action results.
     @Override
     public void actionPerformed(ActionEvent event) {
         Object source = event.getSource();
@@ -279,7 +279,6 @@ public class ShopPanel extends JPanel implements ActionListener {
         activity.setText(status + "   /   " + event.getActionCommand());
         refresh();
         result.setText(message);
-        // Print the same message that appears in the result area.
         System.out.println(message);
     }
 }

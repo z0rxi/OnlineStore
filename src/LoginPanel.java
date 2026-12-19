@@ -1,34 +1,34 @@
-import java.awt.BorderLayout;
-import java.awt.Font;
-import java.awt.FlowLayout;
-import java.util.Arrays;
-import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
+import java.awt.BorderLayout;         // Positions the active page.
+import java.awt.Font;                 // Styles the store title.
+import java.awt.FlowLayout;           // Centers the sign-in form.
+import java.util.Arrays;              // Clears the password copy.
+import java.awt.GridLayout;           // Stacks the form controls.
+import java.awt.event.ActionEvent;    // Represents a sign-in request.
+import java.awt.event.ActionListener; // Handles button clicks and Enter presses.
+import javax.swing.JButton;           // Creates the sign-in button.
+import javax.swing.JLabel;            // Shows prompts and field names.
+import javax.swing.JPanel;            // Groups the form controls.
+import javax.swing.JPasswordField;    // Masks the password as the user types.
+import javax.swing.JTextField;        // Accepts the username.
 
-// Switches between the sign-in form and the customer or seller panel in one window.
+// Switches between sign-in and the shop.
 public class LoginPanel extends JPanel implements ActionListener {
-    // Keep the same store for the life of the window so sign-out preserves store data.
-    private final Store store = new Store();
-    private final JPanel login = new JPanel();
-    private final JTextField username = new JTextField(24);
-    private final JPasswordField password = new JPasswordField(24);
-    private final JLabel message = new JLabel("Sign in as customer or seller.");
-    // Only the panel for the current account can handle shop actions.
-    private ShopPanel workspace;
-    // Create each role's panel on its first sign-in and reuse it on later sign-ins.
-    private ShopPanel customerPanel;
-    private ShopPanel sellerPanel;
+    private final Store store = new Store();                                     // Store shared across sign-ins.
+    private final JPanel login = new JPanel();                                   // Form shown while signed out.
+    private final JTextField username = new JTextField(24);                      // Account name entered by the user.
+    private final JPasswordField password = new JPasswordField(24);              // Masked password input.
+    private final JLabel message = new JLabel("Sign in as customer or seller."); // Sign-in instructions or feedback.
+    private ShopPanel workspace;                                                 // Active shop panel while signed in.
+    private ShopPanel customerPanel;                                             // Reusable customer screen.
+    private ShopPanel sellerPanel;                                               // Reusable seller screen.
 
+    // Builds and displays the sign-in form.
     public LoginPanel() {
         setLayout(new BorderLayout(0, 0));
+
         login.setLayout(new BorderLayout(0, 60));
         login.add(new JLabel(" "), BorderLayout.NORTH);
+
         JPanel center = new JPanel();
         center.setLayout(new FlowLayout());
         JPanel form = new JPanel();
@@ -43,7 +43,6 @@ public class LoginPanel extends JPanel implements ActionListener {
         form.add(password);
         JButton submit = new JButton("Sign in");
         form.add(submit);
-        // Clicking Sign in or pressing Enter in the password field starts the same check.
         submit.addActionListener(this);
         password.addActionListener(this);
         center.add(form);
@@ -51,23 +50,26 @@ public class LoginPanel extends JPanel implements ActionListener {
         add(login, BorderLayout.CENTER);
     }
 
+    // Checks which panel can handle shop actions.
     public boolean isActivePanel(ShopPanel panel) {
         return workspace == panel;
     }
 
+    // Checks credentials and opens the matching screen.
     @Override
     public void actionPerformed(ActionEvent event) {
         if (workspace != null)
             return;
+
         char[] entered = password.getPassword();
         User account = store.signIn(username.getText(), entered);
-        // Clear both the temporary password array and the form field after checking credentials.
         Arrays.fill(entered, '\0');
         password.setText("");
         if (account == null) {
             message.setText("Check your username and password.");
             return;
         }
+
         username.setText("");
         if (account instanceof Customer) {
             if (customerPanel == null)
@@ -78,11 +80,13 @@ public class LoginPanel extends JPanel implements ActionListener {
                 sellerPanel = new ShopPanel(this, store, account);
             workspace = sellerPanel;
         }
+
         login.setVisible(false);
         workspace.startSession();
         showPage(workspace);
     }
 
+    // Ends the session and restores the sign-in form.
     public void signOut(ShopPanel current) {
         if (workspace == current) {
             store.signOut();
@@ -93,7 +97,7 @@ public class LoginPanel extends JPanel implements ActionListener {
         }
     }
 
-    // Recalculate the layout and repaint after switching the window's central panel.
+    // Displays the requested panel in the window.
     private void showPage(JPanel page) {
         page.setVisible(true);
         add(page, BorderLayout.CENTER);

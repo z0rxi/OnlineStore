@@ -1,13 +1,14 @@
-import java.util.ArrayList;
+import java.util.ArrayList; // Supplies the order list for sales reports.
 
-// Handles catalogue edits, order delivery updates, and sales reports for the seller account.
+// Manages inventory, delivery updates, and sales reports.
 public class Seller extends User {
+    // Sets the seller's display name.
     public Seller(String name) {
         super(name);
     }
 
+    // Changes the selected product's stock or price.
     public String adjust(Product product, int value, boolean stock) {
-        // The selected button decides whether the entered value changes stock or price.
         if (stock)
             product.setStock(value);
         else
@@ -15,12 +16,13 @@ public class Seller extends User {
         return getName() + " updated " + product.getName() + ".";
     }
 
+    // Updates delivery progress and returns the receipt.
     public String advance(Order order) {
         order.advance();
         return order.toString();
     }
 
-    // Subtract payments received from the total order value to find what customers still owe.
+    // Summarizes sales, payments received, and amounts due.
     public String report(ArrayList<Order> orders) {
         long value = 0;
         long collected = 0;
